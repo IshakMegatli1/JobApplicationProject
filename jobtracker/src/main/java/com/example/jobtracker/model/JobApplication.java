@@ -9,13 +9,19 @@ public class JobApplication {
     private String position;
     private ApplicationStatus status;
     private LocalDate dateApplied;
+    private String notes;
+
+    // Default constructor for JSON deserialization
+    public JobApplication() {
+    }
 
     // Constructor
-    public JobApplication(Long id, String companyName, String position, LocalDate dateApplied) {
+    public JobApplication(Long id, String companyName, String position, LocalDate dateApplied, String notes) {
         this.id = id;
         this.companyName = companyName;
         this.position = position;
         this.dateApplied = dateApplied;
+        this.notes = notes;
         this.status = ApplicationStatus.APPLIED;
     }
 
@@ -40,12 +46,21 @@ public class JobApplication {
         return dateApplied;
     }
 
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
     public void setStatus(ApplicationStatus status) {
         this.status = status;
     }
 
     @Override
     public String toString() {
-        return companyName + " | " + position + " | " + status + " | " + dateApplied;
+        return companyName + " | " + position + " | " + status + " | " + dateApplied + 
+               (notes != null && !notes.isEmpty() ? " | Notes: " + notes : "");
     }
 }
