@@ -1,6 +1,9 @@
 package com.example.jobtracker.controller;
 
-import com.example.jobtracker.model.ApplicationStatus;
+import com.example.jobtracker.dto.JobApplicationCreateDTO;
+import com.example.jobtracker.dto.JobApplicationMapper;
+import com.example.jobtracker.dto.JobApplicationResponseDTO;
+import com.example.jobtracker.dto.JobApplicationUpdateDTO;
 import com.example.jobtracker.model.JobApplication;
 import com.example.jobtracker.service.JobApplicationService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/applications")
@@ -20,99 +24,61 @@ public class JobApplicationController {
 
     // GET all applications
     @GetMapping
-    public List<JobApplication> getAllApplications() {
-        return jobApplicationService.getAllApplications();
+    public List<JobApplicationResponseDTO> getAllApplications() {
+        return jobApplicationService.getAllApplications()
+                .stream()
+                .map(JobApplicationMapper::toResponseDTO)
+                .collect(Collectors.toList());
     }
 
     // GET application by ID
     @GetMapping("/{id}")
-    public ResponseEntity<JobApplication> getApplicationById(@PathVariable Long id) {
+    public ResponseEntity<JobApplicationResponseDTO> getApplicationById(@PathVariable Long id) {
         return jobApplicationService.getApplicationById(id)
+                .map(JobApplicationMapper::toResponseDTO)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     // POST - Create new application
     @PostMapping
-    public ResponseEntity<JobApplication> createApplication(@RequestBody JobApplicationRequest request) {
+    public ResponseEntity<JobApplicationResponseDTO> createApplication(@RequestBody JobApplicationCreateDTO dto) {
         JobApplication application = jobApplicationService.addApplication(
-                request.getCompanyName(),
-                request.getPosition(),
-                request.getDateApplied(),
-                request.getNotes()
+                dto.getCompanyName(),
+                dto.getPosition(),
+                dto.getDateApplied(),
+                dto.getNotes()
         );
-        return ResponseEntity.status(HttpStatus.CREATED).body(application);
+        JobApplicationResponseDTO response = JobApplicationMapper.toResponseDTO(application);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // PUT - Update application status
-    @PutMapping("/{id}/status")
-    public ResponseEntity<String> updateStatus(@PathVariable Long id, @RequestBody StatusUpdateRequest request) {
-        boolean updated = jobApplicationService.updateStatus(id, request.getStatus());
-        if (updated) {
-            return ResponseEntity.ok("Status updated successfully");
-        }
-        return ResponseEntity.notFound().build();
+    // PUT - Update application (status and/or notes)
+    @PutMapping("/{id}")
+    public ResponseEntity<JobApplicationResponseDTO> updateApplication(
+            @PathVariable Long id, 
+            @RequestBody JobApplicationUpdateDTO dto) {
+        
+        return jobApplicationService.getApplicationById(id)
+                .map(app -> {
+                    if (dto.getStatus() != null) {
+                        app.setStatus(dto.getStatus());
+                    }
+                    if (dto.getNotes() != null) {
+                        app.setNotes(dto.getNotes());
+                    }
+                    return ResponseEntity.ok(JobApplicationMapper.toResponseDTO(app));
+                })
+                .orElse(ResponseEntity.notFound().build());
     }
 
     // DELETE application
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteApplication(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteApplication(@PathVariable Long id) {
         boolean deleted = jobApplicationService.deleteApplication(id);
         if (deleted) {
-            return ResponseEntity.ok("Application deleted successfully");
+            return ResponseEntity.noContent().build();
         }
         return ResponseEntity.notFound().build();
-    }
-
-    // Inner classes for request bodies
-    static class JobApplicationRequest {
-        private String companyName;
-        private String position;
-        private java.time.LocalDate dateApplied;
-        private String notes;
-
-        public String getCompanyName() {
-            return companyName;
-        }
-
-        public void setCompanyName(String companyName) {
-            this.companyName = companyName;
-        }
-
-        public String getPosition() {
-            return position;
-        }
-
-        public void setPosition(String position) {
-            this.position = position;
-        }
-
-        public java.time.LocalDate getDateApplied() {
-            return dateApplied;
-        }
-
-        public void setDateApplied(java.time.LocalDate dateApplied) {
-            this.dateApplied = dateApplied;
-        }
-
-        public String getNotes() {
-            return notes;
-        }
-
-        public void setNotes(String notes) {
-            this.notes = notes;
-        }
-    }
-
-    static class StatusUpdateRequest {
-        private ApplicationStatus status;
-
-        public ApplicationStatus getStatus() {
-            return status;
-        }
-
-        public void setStatus(ApplicationStatus status) {
-            this.status = status;
-        }
     }
 }
