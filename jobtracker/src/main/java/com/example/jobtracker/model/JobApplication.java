@@ -1,14 +1,28 @@
 package com.example.jobtracker.model;
 
+import jakarta.persistence.*;
 import java.time.LocalDate;
 
+@Entity
+@Table(name = "job_applications")
 public class JobApplication {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    
+    @Column(nullable = false)
     private String companyName;
+    
+    @Column(nullable = false)
     private String position;
+    
+    @Enumerated(EnumType.STRING)
     private ApplicationStatus status;
+    
     private LocalDate dateApplied;
+    
+    @Column(length = 1000)
     private String notes;
 
     // Default constructor for JSON deserialization
